@@ -5,7 +5,7 @@ MODEL_FILE = Path("./mlp_model.npz")
 LOG_FILE = Path("./model_log.txt")
 EPOCHS = 1000
 LEARNING_RATE = 0.05
-LAYERS = [5, 32, 32, 5]
+LAYERS = [5, 32, 32, 32, 5]
 TRAIN = True
 
 
@@ -158,7 +158,7 @@ def main():
     check_sorted_accuracy(test_inputs, test_targets, model)
 
     save_model(model, MODEL_FILE)
-    print("training finished")
+    print("training finished!")
 
 
 def evaluate(inputs, targets, params):
@@ -199,6 +199,7 @@ RUN SUMMARY
 {'=' * 10}
   epochs         : {EPOCHS}
   model shape    : {LAYERS}
+  model size(kb) : {get_model_size(params)}
   learning rate  : {LEARNING_RATE}
 
   sorted outputs : {correct_order_count} / {len(inputs)}  ({accuracy_percent:.1f}%)
@@ -211,6 +212,11 @@ RUN SUMMARY
     print(log_string)
     with open(LOG_FILE, "a") as f:
         f.write(log_string)
+
+
+def get_model_size(params):
+    total_bytes = sum(weight.nbytes + bias.nbytes for weight, bias in params)
+    return total_bytes / 1024
 
 
 main()
