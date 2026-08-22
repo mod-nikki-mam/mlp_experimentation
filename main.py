@@ -5,7 +5,7 @@ MODEL_FILE = Path("./mlp_model.npz")
 LOG_FILE = Path("./model_log.txt")
 EPOCHS = 1000
 LEARNING_RATE = 0.05
-LAYERS = [5, 32, 32, 32, 5]
+LAYERS = [5, 32, 16, 32, 5]
 TRAIN = True
 
 
@@ -155,10 +155,9 @@ def main():
     final_test_loss = evaluate(test_inputs, test_targets, model)
     print(f"\nfinal test loss: {final_test_loss:.6f}")
 
-    check_sorted_accuracy(test_inputs, test_targets, model)
-
     save_model(model, MODEL_FILE)
-    print("training finished!")
+    check_sorted_accuracy(test_inputs, test_targets, model)
+    print("training finished")
 
 
 def evaluate(inputs, targets, params):
@@ -199,7 +198,7 @@ RUN SUMMARY
 {'=' * 10}
   epochs         : {EPOCHS}
   model shape    : {LAYERS}
-  model size(kb) : {get_model_size(params)}
+  model size(kb) : {get_model_size(MODEL_FILE)}
   learning rate  : {LEARNING_RATE}
 
   sorted outputs : {correct_order_count} / {len(inputs)}  ({accuracy_percent:.1f}%)
@@ -214,9 +213,11 @@ RUN SUMMARY
         f.write(log_string)
 
 
-def get_model_size(params):
-    total_bytes = sum(weight.nbytes + bias.nbytes for weight, bias in params)
-    return total_bytes / 1024
+def get_model_size(filepath):
+    file_path = filepath.with_suffix(".npz")
+    size_bytes = file_path.stat().st_size
+    size_kb = size_bytes / 1024
+    return size_kb
 
 
 main()
