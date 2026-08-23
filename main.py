@@ -4,8 +4,8 @@ from pathlib import Path
 MODEL_FILE = Path("./mlp_model.npz")
 LOG_FILE = Path("./model_log.txt")
 EPOCHS = 1000
-LEARNING_RATE = 0.05
-LAYERS = [5, 32, 16, 32, 5]
+LEARNING_RATE = 0.1
+LAYERS = [5, 10, 5, 10, 5]
 TRAIN = True
 
 
@@ -151,13 +151,13 @@ def main():
 
     if TRAIN == True:
         model, loss_history = training_loop(model, test_inputs, test_targets)
+        print("training finished")
 
     final_test_loss = evaluate(test_inputs, test_targets, model)
     print(f"\nfinal test loss: {final_test_loss:.6f}")
 
     save_model(model, MODEL_FILE)
     check_sorted_accuracy(test_inputs, test_targets, model)
-    print("training finished")
 
 
 def evaluate(inputs, targets, params):
@@ -169,16 +169,23 @@ def evaluate(inputs, targets, params):
     return total_loss / len(inputs)
 
 
-def check_sorted_accuracy(inputs, targets, params, num_examples=5):
+def check_sorted_accuracy(inputs, targets, params, num_examples=5, tolerance=0.05):
     correct_order_count = 0
+    correct_match_count = 0
     for input, target in zip(inputs, targets):
         activations, _ = forward(input, params)
         prediction = activations[-1]
+
         is_sorted = np.all(prediction[:-1] <= prediction[1:])
         if is_sorted:
             correct_order_count += 1
 
-    accuracy_percent = 100 * correct_order_count / len(inputs)
+        is_close_to_target = np.all(np.abs(prediction - target) < tolerance)
+        if is_close_to_target:
+            correct_match_count += 1
+
+    sorted_percent = 100 * correct_order_count / len(inputs)
+    match_percent = 100 * correct_match_count / len(inputs)
 
     sample_lines = []
     for i in range(num_examples):
@@ -192,20 +199,22 @@ def check_sorted_accuracy(inputs, targets, params, num_examples=5):
         )
     sample_block = "\n\n".join(sample_lines)
 
+    model_size_kb = get_model_size(MODEL_FILE)
+
     log_string = f"""
-{'=' * 10}
+{'=' * 20}
 RUN SUMMARY
-{'=' * 10}
+{'=' * 20}
   epochs         : {EPOCHS}
   model shape    : {LAYERS}
-  model size(kb) : {get_model_size(MODEL_FILE)}
   learning rate  : {LEARNING_RATE}
+  model size     : {model_size_kb:.2f} KB
 
-  sorted outputs : {correct_order_count} / {len(inputs)}  ({accuracy_percent:.1f}%)
+  sorted outputs : {correct_order_count} / {len(inputs)}  ({sorted_percent:.1f}%)
+  correct outputs: {correct_match_count} / {len(inputs)}  ({match_percent:.1f}%)
 
   sample predictions vs targets:
 {sample_block}
-
 {'=' * 20}
 """
     print(log_string)
